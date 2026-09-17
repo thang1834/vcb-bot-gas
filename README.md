@@ -1,38 +1,33 @@
-# Hướng dẫn Cài đặt Bot Bán Hàng Serverless (Google Apps Script)
+# Hướng Dẫn Cài Đặt & Cập Nhật VCB Telegram Bot (Google Apps Script)
 
-Thư mục này chứa toàn bộ mã nguồn để chạy Bot Telegram hoàn toàn miễn phí trên Google Apps Script, kết hợp tự động check API Vietcombank.
+Bot này được viết 100% bằng Google Apps Script, sử dụng Google Sheets làm cơ sở dữ liệu và tích hợp API VietQR để thanh toán tự động.
 
-## Bước 1: Tạo Database (Google Sheets)
-1. Tạo một file Google Sheets mới.
-2. Tạo 4 trang tính (tabs) với tên chính xác như sau:
-   - **Config**: Cột A là Key (BOT_TOKEN, VCB_USER, VCB_PASS, VCB_ACC, ADMIN_ID). Cột B là Value tương ứng.
-   - **Products**: Cột A (ID), Cột B (Tên SP), Cột C (Giá - số nguyên), Cột D (Trạng thái - chữ "Active").
-   - **Stock**: Cột A (ID_Tự_Tạo), Cột B (Product_ID khớp với sheet Products), Cột C (Dữ liệu tài khoản), Cột D (Trạng thái - điền "Available"). Cột E, F, G để trống (Bot sẽ tự điền khi bán).
-   - **Orders**: Tạo các tiêu đề cột (Order_ID, User_ID, Product_ID, Qty, Total, Payment_Code, Status, Date). Để trống các dòng dưới.
+## Cấu trúc thư mục Database (Google Sheets)
+Bạn cần tạo các tab sau trong Google Sheets:
+1. **Users**: Quản lý người dùng (ID, Tên, Username, Ngày tham gia, Ngôn ngữ, Số dư ví).
+2. **Products**: Danh sách sản phẩm (ID, Tên, Giá, Trạng thái, Tên Sheet Kho).
+3. **Orders**: Lịch sử đơn hàng (Mã đơn, ID Khách, ID Sản phẩm, Số lượng, Tổng tiền, Mã thanh toán, Trạng thái, Thời gian).
+4. **Các kho (VD: GPT, Quizlet)**: Chứa tài khoản bán (ID Kho, ID Sản phẩm, Thông tin tài khoản, Trạng thái, Mã đơn, ID Khách, Ngày giao).
 
-## Bước 2: Cài đặt Apps Script
-1. Trên Google Sheets, bấm **Tiện ích mở rộng (Extensions) -> Apps Script**.
-2. Copy toàn bộ các file `.gs` trong thư mục này (Config.gs, DB.gs, Bot.gs, Menu.gs, VCB.gs, AutoCheck.gs) vào dự án Apps Script.
-3. **Quan trọng:** File `VCB.gs` cần 2 thư viện là `CryptoJS` và `JSEncrypt`.
-   - Bạn cần add thư viện thông qua Script ID (tìm Script ID của CryptoJS và JSEncrypt cho GAS trên mạng).
-   - Hoặc đơn giản nhất: Tạo thêm 1 file `Lib.gs` và copy mã nguồn đã nén (minified) của CryptoJS và JSEncrypt thả vào đó.
+## Cách lấy các thông số bảo mật
+* BOT_TOKEN: Lấy từ @BotFather trên Telegram.
+* VCB_ACC: Số tài khoản Vietcombank của bạn.
+* VCB_USER: Số điện thoại đăng nhập App VCB.
+* VCB_PASS: Mật khẩu đăng nhập App VCB.
 
-## Bước 3: Triển khai Bot (Deploy Webhook)
-1. Bấm nút **Triển khai (Deploy) -> Tùy chọn triển khai mới (New deployment)**.
-2. Chọn loại: **Ứng dụng Web (Web app)**.
-3. Thiết lập:
-   - Chạy với tư cách: **Tôi (You)**.
-   - Ai có quyền truy cập: **Bất kỳ ai (Anyone)**.
-4. Bấm Triển khai và copy **URL Ứng dụng web (Web App URL)**.
-5. Mở file `Bot.gs`, tìm đến hàm `setWebhook()`, dán URL vừa copy vào biến `webAppUrl`.
-6. Chọn hàm `setWebhook` trên thanh công cụ và bấm **Chạy (Run)** để kết nối Bot với Telegram.
+## QUAN TRỌNG: Quy trình Cập Nhật Code (Triển khai Webhook)
+Mỗi khi bạn copy code mới hoặc sửa code, bạn BẮT BUỘC phải làm chuẩn 4 bước sau để Telegram nhận được code mới. Rất nhiều lỗi phát sinh do làm sai quy trình này khiến Bot vẫn chạy code cũ.
 
-## Bước 4: Cài đặt Trigger (Cron tự động check VCB)
-1. Nhìn sang menu bên trái màn hình Apps Script, biểu tượng đồng hồ báo thức **(Kích hoạt / Triggers)**.
-2. Bấm **Thêm trình kích hoạt (Add Trigger)**.
-3. Chọn hàm cần chạy: `autoCheckAndDeliver`.
-4. Chọn nguồn sự kiện: **Theo thời gian (Time-driven)**.
-5. Loại kích hoạt: **Bộ đếm thời gian theo phút (Minutes timer)** -> Chọn **Mỗi phút (Every minute)**.
-6. Lưu lại. Trình duyệt có thể hỏi quyền truy cập, bạn bấm Cho phép (Advanced -> Go to...).
+Bước 1: Bấm chữ Triển khai (Deploy) ở góc trên bên phải -> Chọn Quản lý bản triển khai (Manage deployments).
+Bước 2: Bấm vào biểu tượng cây bút chì (Chỉnh sửa).
+Bước 3: Ở mục Phiên bản (Version), click vào menu thả xuống và BẮT BUỘC chọn "Phiên bản mới" (New version). 
+Bước 4: Bấm Triển khai.
 
-**Hoàn tất!** Giờ bạn có thể mở Telegram, chat `/start` với bot và test thử quy trình mua hàng.
+Sau khi triển khai xong, copy đường link Web App.
+Bước 5: Vào Cài đặt dự án (Bánh răng) -> Thêm biến WEBHOOK_URL và dán link vừa copy vào.
+Bước 6: Mở file Bot.gs, chọn hàm setWebhook và bấm Chạy.
+
+## Cách xử lý khi Bot bị treo, không phản hồi
+* Nếu bấm nút In-line hoạt động nhưng gõ lệnh bị ngơ: 100% là do bạn chưa Cập nhật Phiên bản mới (làm lại Bước 1-4 ở trên).
+* Nếu không hiện mã QR: Kiểm tra xem biến VCB_ACC trong Cài đặt dự án đã có chưa.
+* Nếu bị kẹt lệnh cũ: Chạy lại hàm setWebhook trong Bot.gs, hệ thống sẽ tự dọn dẹp các lệnh đang treo.
